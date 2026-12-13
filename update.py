@@ -116,9 +116,9 @@ def compact(g):
     res = g.get("result") or {}
     li = g.get("lineup") or {}
     loc = ((g.get("location") or {}).get("name") or "").strip()
-    if " - " in loc:                       # "Hard - Eislaufplatz" -> "Eislaufplatz, Hard"
+    if " - " in loc:                       # "Hard - Eislaufplatz" -> "Eislaufplatz Hard"
         ort, halle = loc.split(" - ", 1)
-        loc = halle.strip() + ", " + ort.strip()
+        loc = halle.strip() + " " + ort.strip()
     periods = res.get("periods") or []
     return {
         "id": g.get("id"),
