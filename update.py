@@ -33,6 +33,10 @@ SHORT = {
     "EC Galgenfighters Hohenems": "EC Galgenfighters",
 }
 POS = {"F": "S", "D": "V", "G": "G"}
+
+# Torhueter aus unserem Kader, die der Verband (noch) nicht als Torhueter fuehrt: erscheinen in der Goalie-Liste
+# (mit 0 Spielen, bis sie im Tor stehen). Format: (Rueckennummer, "Nachname Vorname")
+EXTRA_GOALIES = [(82, "Lipsinic Rafael"), (95, "Wund Stefan")]
 SUFFIX = re.compile(r"\s+(?:[FK]\d){1,2}$")   # z. B. "F4F3", "K4K3" hinter Namen
 NOT_LIVE = {"scheduled", "finished", "postponed", "cancelled", "canceled"}
 
@@ -220,9 +224,15 @@ def stats(games, players):
     scorer = [dict(nr=r["nr"], name=r["name"], pos=r["pos"], sp=r["sp"], t=r["t"], a=r["a"], pkt=r["t"] + r["a"])
               for r in P.values() if r["pos"] != "G"]
     scorer.sort(key=lambda r: (r["nr"] is None, r["nr"]))
+    extra = {}
+    for nr, name in EXTRA_GOALIES:
+        k = unicodedata.normalize("NFKD", name.lower().replace("ß", "ss"))
+        if k not in P:
+            P[k] = dict(nr=nr, name=name, pos="G", sp=0, t=0, a=0, ga=0, gsp=0)
+        extra[k] = True
     goalies = [dict(nr=r["nr"], name=r["name"], sp=r["gsp"], ga=r["ga"],
                     gaa=round(r["ga"] / r["gsp"], 2) if r["gsp"] else 0.0)
-               for r in P.values() if r["pos"] == "G"]
+               for k, r in P.items() if r["pos"] == "G" or r["gsp"] > 0 or k in extra]
     goalies.sort(key=lambda r: (-r["sp"], r["nr"] or 0))
     return scorer, goalies
 
