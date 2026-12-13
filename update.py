@@ -72,8 +72,13 @@ def api(path, params):
 
 
 # ---------------------------------------------------------------- Hilfen
+# Schreibweisen, die bei uns anders als beim Verband stehen sollen (der Verband verwendet kein "ß")
+NAMEN = {"Spiess": "Spieß"}
+
+
 def clean(s):
-    return SUFFIX.sub("", (s or "").strip())
+    s = SUFFIX.sub("", (s or "").strip())
+    return NAMEN.get(s, s)
 
 
 def full(p):                      # "Vorname Nachname"
