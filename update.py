@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -83,6 +84,11 @@ def table_name(p):                # "Nachname Vorname" (Scorerliste)
     return (clean(p.get("lastName")) + " " + clean(p.get("firstName"))).strip()
 
 
+def key(p):                       # Vergleichsschluessel: "Spiess" und "Spieß" sind dieselbe Person
+    k = table_name(p).lower().replace("ß", "ss")
+    return unicodedata.normalize("NFKD", k)
+
+
 def short(name):
     return SHORT.get(name, name)
 
@@ -100,7 +106,10 @@ def is_tw(g):
 def compact(g):
     res = g.get("result") or {}
     li = g.get("lineup") or {}
-    loc = ((g.get("location") or {}).get("name") or "").split(" - ")[-1].strip()
+    loc = ((g.get("location") or {}).get("name") or "").strip()
+    if " - " in loc:                       # "Hard - Eislaufplatz" -> "Eislaufplatz, Hard"
+        ort, halle = loc.split(" - ", 1)
+        loc = halle.strip() + ", " + ort.strip()
     periods = res.get("periods") or []
     return {
         "id": g.get("id"),
@@ -170,7 +179,7 @@ def stats(games, players):
     P = {}
 
     def get(p):
-        pid = p.get("id")
+        pid = key(p)      # Kader-Liste und Aufstellungen haben verschiedene IDs -> ueber den Namen zusammenfuehren
         if pid not in P:
             P[pid] = dict(nr=p.get("jerseyNumber"), name=table_name(p), pos=POS.get(p.get("position"), "S"),
                           sp=0, t=0, a=0, ga=0, gsp=0)
@@ -183,7 +192,8 @@ def stats(games, players):
     for g in mine:
         side = "home" if g["homeTeam"]["id"] == TEAM_ID else "away"
         for p in (g.get("lineup") or {}).get(side) or []:
-            appear[p["id"]] = appear.get(p["id"], 0) + 1
+            k = key(p)
+            appear[k] = appear.get(k, 0) + 1
     for g in mine:
         side = "home" if g["homeTeam"]["id"] == TEAM_ID else "away"
         opp = "away" if side == "home" else "home"
@@ -197,7 +207,7 @@ def stats(games, players):
                     get(a)["a"] += 1
         goalies = [p for p in lineup if p.get("position") == "G"]
         if goalies:
-            gk = max(goalies, key=lambda p: appear.get(p["id"], 0))
+            gk = max(goalies, key=lambda p: appear.get(key(p), 0))
             row = get(gk)
             row["gsp"] += 1
             row["ga"] += g["result"][opp]
